@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Ollama API Test UI</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 500px; margin: 2rem auto; }
+    input, button { padding: 8px; margin-top: 10px; width: 100%; }
+    .result { margin-top: 20px; color: green; }
+    .error { margin-top: 20px; color: red; }
+  </style>
+</head>
+<body>
+  <h2>Ollama Prompt Generator (Vanilla JS)</h2>
+  <form id="ollamaForm">
+    <input type="text" id="prompt" placeholder="Enter prompt" required />
+    <button type="submit">Generate</button>
+  </form>
+  <div id="output"></div>
+  <script>
+    document.getElementById('ollamaForm').onsubmit = async function(e) {
+      e.preventDefault();
+      const prompt = document.getElementById('prompt').value;
+      const output = document.getElementById('output');
+      output.textContent = 'Loading...';
+      output.className = '';
+      try {
+        const res = await fetch('http://localhost:8081/api/ollama/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          output.textContent = data.result || JSON.stringify(data);
+          output.className = 'result';
+        } else {
+          output.textContent = 'Error: ' + (data.error || res.status);
+          output.className = 'error';
+        }
+      } catch (err) {
+        output.textContent = 'Network error: ' + err.message;
+        output.className = 'error';
+      }
+    };
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AI-Powered Spring Boot Developer Assistant</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 2em;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 {
+      color: white;
+      text-align: center;
+      margin-bottom: 2em;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+    .card {
+      background: white;
+      border-radius: 8px;
+      padding: 2em;
+      margin-bottom: 2em;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    h2 {
+      color: #333;
+      margin-top: 0;
+      border-bottom: 3px solid #667eea;
+      padding-bottom: 0.5em;
+    }
+    textarea {
+      width: 100%;
+      height: 100px;
+      padding: 10px;
+      font-family: 'Courier New', monospace;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      resize: vertical;
+    }
+    .result {
+      background: #f9f9f9;
+      padding: 1em;
+      margin-top: 1em;
+      border-left: 4px solid #667eea;
+      border-radius: 4px;
+      min-height: 50px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-size: 0.95em;
+      color: #333;
+    }
+    .result.error {
+      background: #fee;
+      border-left-color: #e74c3c;
+      color: #c0392b;
+    }
+    .result.loading {
+      background: #ffffcc;
+      border-left-color: #f39c12;
+      color: #d68910;
+    }
+    button {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 1em;
+      margin-top: 1em;
+      transition: background 0.3s ease;
+    }
+    button:hover {
+      background: #5568d3;
+    }
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🤖 AI-Powered Spring Boot Developer Assistant</h1>
+
+    <div class="card">
+      <h2>🔍 Debug Stacktrace</h2>
+      <form id="debugForm">
+        <textarea id="stacktrace" placeholder="Paste your Java stacktrace here..." required></textarea><br>
+        <button type="submit" id="debugBtn">Analyze Stacktrace</button>
+      </form>
+      <div id="debugResult" class="result"></div>
+    </div>
+
+    <div class="card">
+      <h2>📊 Generate SQL</h2>
+      <form id="sqlForm">
+        <textarea id="requirement" placeholder="Describe your SQL requirement (e.g., 'Find all users created after 2023')..." required></textarea><br>
+        <button type="submit" id="sqlBtn">Generate SQL</button>
+      </form>
+      <div id="sqlResult" class="result"></div>
+    </div>
+
+    <div class="card">
+      <h2>📚 Explain Spring Boot API</h2>
+      <form id="explainForm">
+        <textarea id="code" placeholder="Paste your Spring Boot API code here..." required></textarea><br>
+        <button type="submit" id="explainBtn">Explain API</button>
+      </form>
+      <div id="explainResult" class="result"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = window.location.origin;
+    const TIMEOUT = 300000; // 5 minutes timeout for Ollama response (phi model can be slow)
+
+    async function postData(url = '', data = {}) {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), TIMEOUT);
+
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+          signal: controller.signal
+        });
+
+        clearTimeout(timeoutId);
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        return await response.json();
+      } catch (error) {
+        throw new Error(`API Error: ${error.message}`);
+      }
+    }
+
+    function setLoading(resultId, isLoading) {
+      const resultDiv = document.getElementById(resultId);
+      if (isLoading) {
+        resultDiv.textContent = '⏳ Processing... (This may take 30-60 seconds)';
+        resultDiv.className = 'result loading';
+      }
+    }
+
+    function setResult(resultId, text, isError = false) {
+      const resultDiv = document.getElementById(resultId);
+      resultDiv.textContent = text;
+      resultDiv.className = isError ? 'result error' : 'result';
+    }
+
+    document.getElementById('debugForm').onsubmit = async function(e) {
+      e.preventDefault();
+      const stacktrace = document.getElementById('stacktrace').value;
+      if (!stacktrace.trim()) {
+        setResult('debugResult', 'Please enter a stacktrace', true);
+        return;
+      }
+      setLoading('debugResult', true);
+      try {
+        const res = await postData(`${API_BASE}/assistant/debug`, { stacktrace });
+        setResult('debugResult', res.response);  // Fixed: changed res.result to res.response
+      } catch (error) {
+        setResult('debugResult', `Error: ${error.message}`, true);
+      }
+    };
+
+    document.getElementById('sqlForm').onsubmit = async function(e) {
+      e.preventDefault();
+      const requirement = document.getElementById('requirement').value;
+      if (!requirement.trim()) {
+        setResult('sqlResult', 'Please enter a requirement', true);
+        return;
+      }
+      setLoading('sqlResult', true);
+      try {
+        const res = await postData(`${API_BASE}/assistant/sql`, { requirement });
+        setResult('sqlResult', res.response);  // Fixed: changed res.result to res.response
+      } catch (error) {
+        setResult('sqlResult', `Error: ${error.message}`, true);
+      }
+    };
+
+    document.getElementById('explainForm').onsubmit = async function(e) {
+      e.preventDefault();
+      const code = document.getElementById('code').value;
+      if (!code.trim()) {
+        setResult('explainResult', 'Please enter code', true);
+        return;
+      }
+      setLoading('explainResult', true);
+      try {
+        const res = await postData(`${API_BASE}/assistant/explain-api`, { code });
+        setResult('explainResult', res.response);  // Fixed: changed res.result to res.response
+      } catch (error) {
+        setResult('explainResult', `Error: ${error.message}`, true);
+      }
+    };
+
+    // Log that page loaded
+    console.log('UI loaded successfully. API Base:', API_BASE);
+  </script>
+</body>
+</html>
+
+

@@ -1,0 +1,3 @@
+package com.devassistant.controller;
+
+// ...file intentionally left blank. OllamaController and /api/ollama/generate endpoint removed. Use /assistant endpoints only...

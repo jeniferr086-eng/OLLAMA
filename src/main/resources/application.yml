@@ -1,0 +1,9 @@
+server:
+  port: 8081
+  # Fix 503 error: Increase async timeout to 180 seconds (matches Ollama processing time)
+  servlet:
+    async:
+      request-timeout: 180000  # 180 seconds in milliseconds
+ollama:
+  url: http://localhost:11434
+

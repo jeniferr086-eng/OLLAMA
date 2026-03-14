@@ -1,0 +1,17 @@
+# Sample curl commands for testing the APIs
+
+# 1. Debug stacktrace
+curl -X POST http://localhost:8080/assistant/debug \
+  -H "Content-Type: application/json" \
+  -d '{"stacktrace": "java.lang.NullPointerException\n\tat com.example.MyClass.method(MyClass.java:10)"}'
+
+# 2. Generate SQL
+curl -X POST http://localhost:8080/assistant/sql \
+  -H "Content-Type: application/json" \
+  -d '{"requirement": "List all users who registered after 2023-01-01"}'
+
+# 3. Explain Spring Boot API
+curl -X POST http://localhost:8080/assistant/explain-api \
+  -H "Content-Type: application/json" \
+  -d '{"code": "@GetMapping(\"/users\") public List<User> getUsers() { return userService.findAll(); }"}'
+
